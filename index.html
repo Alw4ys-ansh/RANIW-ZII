@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Queen Quest</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    :root {
+      --bg: #09000f;
+      --pink: #ff3fb4;
+      --pink-soft: #ff8bd5;
+      --purple: #9d4dff;
+      --purple-soft: #c58aff;
+      --white: #fff3fb;
+      --muted: rgba(255, 230, 248, 0.62);
+      --glass: rgba(255, 255, 255, 0.065);
+      --border: rgba(255, 105, 205, 0.28);
+    }
+
+    html,
+    body {
+      margin: 0;
+      min-height: 100%;
+      overflow-x: hidden;
+      background: var(--bg);
+      color: var(--white);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    body {
+      background:
+        radial-gradient(circle at 20% 15%, rgba(255, 45, 170, 0.2), transparent 30%),
+        radial-gradient(circle at 86% 20%, rgba(157, 77, 255, 0.2), transparent 28%),
+        radial-gradient(circle at 50% 95%, rgba(255, 0, 119, 0.16), transparent 34%),
+        #09000f;
+    }
+
+    button {
+      font: inherit;
+      cursor: pointer;
+      border: 0;
+    }
+
+    .app {
+      position: relative;
+      min-height: 100dvh;
+      overflow: hidden;
+    }
+
+    .background {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+    }
+
+    .float {
+      position: absolute;
+      bottom: -12vh;
+      opacity: 0;
+      animation: floatUp linear infinite;
+      filter: drop-shadow(0 0 8px rgba(255, 63, 180, 0.55));
+    }
+
+    .container {
+      position: relative;
+      z-index: 2;
+      min-height: 100dvh;
+      width: 100%;
+      max-width: 440px;
+      margin: 0 auto;
+      padding: 24px 20px 34px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .progress {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      border: 1px solid rgba(255, 105, 205, 0.2);
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.34);
+      box-shadow: 0 0 26px rgba(255, 45, 170, 0.14);
+      backdrop-filter: blur(12px);
+    }
+
+    .step {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .step.active .dot {
+      background: var(--pink);
+      box-shadow: 0 0 14px var(--pink);
+    }
+
+    .step span:last-child {
+      font-size: 8px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.42);
+    }
+
+    .screen {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      text-align: center;
+      animation: screenIn 0.58s cubic-bezier(0.2, 0.9, 0.2, 1) both;
+    }
+
+    .crown {
+      width: 100px;
+      height: 100px;
+      margin: 0 auto 34px;
+      display: grid;
+      place-items: center;
+      font-size: 62px;
+      border-radius: 32px;
+      border: 1px solid rgba(255, 139, 213, 0.36);
+      background: rgba(255, 63, 180, 0.1);
+      box-shadow: 0 0 44px rgba(255, 63, 180, 0.42), inset 0 0 18px rgba(255, 255, 255, 0.04);
+      animation: crownPulse 2.8s ease-in-out infinite;
+    }
+
+    .typing-wrap {
+      min-height: 92px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .typing {
+      display: inline-block;
+      max-width: 100%;
+      overflow: hidden;
+      white-space: nowrap;
+      border-right: 3px solid var(--pink);
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(23px, 6.2vw, 31px);
+      line-height: 1.24;
+      animation: typing 3.1s steps(44, end), caret 0.75s step-end infinite;
+    }
+
+    h1,
+    h2,
+    p {
+      margin: 0;
+    }
+
+    h2 {
+      font-size: clamp(29px, 8vw, 39px);
+      line-height: 1.08;
+      text-shadow: 0 0 12px rgba(255, 63, 180, 0.95), 0 0 28px rgba(157, 77, 255, 0.55);
+    }
+
+    .kicker {
+      margin-bottom: 10px;
+      font-size: 11px;
+      letter-spacing: 0.32em;
+      text-transform: uppercase;
+      color: rgba(240, 196, 255, 0.58);
+    }
+
+    .sub {
+      max-width: 320px;
+      margin: 14px auto 0;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.55;
+    }
+
+    .btn {
+      width: 100%;
+      max-width: 320px;
+      margin: 0 auto;
+      padding: 16px 20px;
+      border-radius: 999px;
+      color: white;
+      font-weight: 850;
+      letter-spacing: 0.04em;
+      background: linear-gradient(135deg, rgba(255, 63, 180, 0.96), rgba(157, 77, 255, 0.92));
+      border: 1px solid rgba(255, 139, 213, 0.62);
+      box-shadow: 0 0 24px rgba(255, 63, 180, 0.42), inset 0 0 18px rgba(255, 255, 255, 0.12);
+      transition: transform 0.22s ease, filter 0.22s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.96);
+      filter: brightness(1.18);
+    }
+
+    .intro-action {
+      margin-top: 46px;
+      opacity: 0;
+      transform: translateY(18px);
+      transition: 0.7s ease;
+    }
+
+    .intro-action.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .tiny {
+      margin-top: 15px;
+      font-size: 11px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.42);
+    }
+
+    .memory-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-top: 30px;
+    }
+
+    .card {
+      aspect-ratio: 1;
+      border-radius: 18px;
+      border: 1px solid rgba(255, 139, 213, 0.26);
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.025));
+      color: rgba(255, 255, 255, 0.62);
+      display: grid;
+      place-items: center;
+      font-size: clamp(26px, 8vw, 42px);
+      box-shadow: 0 14px 35px rgba(0, 0, 0, 0.28), inset 0 0 20px rgba(255, 255, 255, 0.03);
+      transition: 0.25s ease;
+    }
+
+    .card:active {
+      transform: scale(0.94);
+    }
+
+    .card.open {
+      border-color: rgba(255, 92, 184, 0.86);
+      background: radial-gradient(circle at 50% 20%, rgba(255, 107, 199, 0.28), rgba(130, 52, 255, 0.14));
+      box-shadow: 0 0 28px rgba(255, 52, 174, 0.26), inset 0 0 24px rgba(255, 255, 255, 0.05);
+    }
+
+    .card.matched {
+      opacity: 0.78;
+      transform: scale(0.96);
+    }
+
+    .question-box {
+      margin: 30px 0 24px;
+      padding: 24px 18px;
+      border-radius: 30px;
+      border: 1px solid rgba(197, 138, 255, 0.26);
+      background: rgba(0, 0, 0, 0.34);
+      box-shadow: 0 0 35px rgba(157, 77, 255, 0.18);
+      backdrop-filter: blur(12px);
+    }
+
+    .question-count {
+      margin-bottom: 10px;
+      font-size: 13px;
+      color: rgba(255, 210, 238, 0.55);
+    }
+
+    .question-text {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 25px;
+      line-height: 1.18;
+    }
+
+    .answers {
+      display: grid;
+      gap: 13px;
+    }
+
+    .answer {
+      width: 100%;
+      padding: 16px;
+      border-radius: 18px;
+      color: rgba(255, 255, 255, 0.9);
+      background: rgba(255, 255, 255, 0.055);
+      border: 1px solid rgba(216, 143, 255, 0.24);
+      box-shadow: inset 0 0 18px rgba(255, 255, 255, 0.025);
+      transition: 0.2s ease;
+    }
+
+    .answer:active {
+      transform: scale(0.97);
+      border-color: rgba(255, 83, 184, 0.82);
+      background: rgba(255, 69, 178, 0.13);
+    }
+
+    .answer.wrong {
+      border-color: rgba(255, 80, 112, 0.9);
+      animation: glitch 0.18s linear 3;
+    }
+
+    .orb {
+      margin: 38px auto 0;
+      width: min(74vw, 288px);
+      aspect-ratio: 1;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: radial-gradient(circle, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.025));
+      color: rgba(255, 255, 255, 0.72);
+      font-size: clamp(22px, 9vw, 54px);
+      font-weight: 900;
+      box-shadow: inset 0 0 40px rgba(255, 255, 255, 0.04), 0 0 44px rgba(154, 70, 255, 0.13);
+      transition: 0.22s ease;
+    }
+
+    .orb.ready {
+      border-color: rgba(255, 88, 190, 0.95);
+      background: radial-gradient(circle, rgba(255, 88, 190, 0.44), rgba(116, 44, 255, 0.2));
+      box-shadow: 0 0 55px rgba(255, 42, 166, 0.58), inset 0 0 45px rgba(255, 255, 255, 0.08);
+      animation: neonBox 1s ease-in-out infinite;
+    }
+
+    .orb.early {
+      color: rgb(255, 168, 188);
+      border-color: rgba(255, 80, 112, 0.8);
+      animation: glitch 0.22s linear 4;
+    }
+
+    .choices {
+      display: grid;
+      gap: 16px;
+      margin-top: 32px;
+    }
+
+    .choice {
+      min-height: 148px;
+      border-radius: 28px;
+      border: 1px solid rgba(255, 114, 199, 0.38);
+      background: linear-gradient(135deg, rgba(255, 56, 174, 0.16), rgba(255, 255, 255, 0.045));
+      color: white;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.24), inset 0 0 28px rgba(255, 255, 255, 0.04);
+      transition: 0.24s ease;
+    }
+
+    .choice:active {
+      transform: scale(0.97);
+      box-shadow: 0 0 34px rgba(255, 42, 166, 0.28);
+    }
+
+    .choice b {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 21px;
+      font-weight: 500;
+    }
+
+    .choice small {
+      color: rgba(255, 255, 255, 0.5);
+    }
+
+    .choice.purple {
+      border-color: rgba(187, 119, 255, 0.38);
+      background: linear-gradient(135deg, rgba(151, 70, 255, 0.18), rgba(255, 255, 255, 0.045));
+    }
+
+    .accepted {
+      margin-top: 24px;
+      min-height: 20px;
+      color: rgba(255, 230, 248, 0.72);
+      font-size: 14px;
+    }
+
+    .glitch-badge {
+      width: fit-content;
+      margin: 0 auto 30px;
+      padding: 9px 14px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 63, 180, 0.28);
+      background: rgba(255, 63, 180, 0.1);
+      color: #ffc6eb;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 13px;
+      letter-spacing: 0.26em;
+      text-transform: uppercase;
+      animation: glitch 0.2s infinite;
+    }
+
+    .suspense {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 32px;
+      animation: neonText 1.15s ease-in-out infinite;
+    }
+
+    .bar {
+      max-width: 300px;
+      height: 8px;
+      margin: 34px auto 0;
+      border-radius: 999px;
+      overflow: hidden;
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .bar div {
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--pink), #dc64ff, var(--purple));
+      animation: fill 4.05s linear both;
+    }
+
+    .camera-title {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(36px, 10vw, 48px);
+      line-height: 1.05;
+      text-shadow: 0 0 24px rgba(255, 70, 180, 0.95);
+    }
+
+    .final-line {
+      margin-top: 9px;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 24px;
+      color: #ffc6eb;
+      animation: neonText 2s ease-in-out infinite;
+    }
+
+    .camera-frame {
+      position: relative;
+      width: 100%;
+      max-width: 330px;
+      aspect-ratio: 3 / 4;
+      margin: 32px auto 0;
+      padding: 4px;
+      overflow: hidden;
+      border-radius: 32px;
+      border: 1px solid rgba(255, 133, 211, 0.72);
+      background: rgba(0, 0, 0, 0.8);
+      box-shadow: 0 0 28px rgba(255, 42, 166, 0.42), 0 0 70px rgba(151, 70, 255, 0.24), inset 0 0 18px rgba(255, 255, 255, 0.08);
+    }
+
+    video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 28px;
+      transform: scaleX(-1);
+      filter: saturate(1.22) contrast(1.08);
+    }
+
+    .camera-shine {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      border-radius: 32px;
+      box-shadow: inset 0 0 70px rgba(255, 35, 165, 0.38);
+    }
+
+    .camera-error {
+      height: 100%;
+      display: grid;
+      place-items: center;
+      padding: 26px;
+      border-radius: 28px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(0, 0, 0, 0.6);
+      color: rgba(255, 230, 248, 0.78);
+    }
+
+    .heart-overlay {
+      position: absolute;
+      pointer-events: none;
+      font-size: 30px;
+      filter: drop-shadow(0 0 10px rgba(255, 79, 186, 0.9));
+      animation: heartRise 3.2s ease-in-out infinite;
+    }
+
+    .notice {
+      max-width: 310px;
+      margin: 18px auto 0;
+      color: rgba(255, 255, 255, 0.45);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    @keyframes floatUp {
+      0% { transform: translateY(0) rotate(0deg); opacity: 0; }
+      10% { opacity: 0.65; }
+      88% { opacity: 0.62; }
+      100% { transform: translateY(-116vh) rotate(360deg); opacity: 0; }
+    }
+
+    @keyframes screenIn {
+      from { opacity: 0; transform: translateY(20px) scale(0.985); filter: blur(8px); }
+      to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+    }
+
+    @keyframes crownPulse {
+      0%, 100% { transform: translateY(0) rotate(-2deg); text-shadow: 0 0 16px var(--pink); }
+      50% { transform: translateY(-8px) rotate(2deg); text-shadow: 0 0 30px var(--purple); }
+    }
+
+    @keyframes typing {
+      from { width: 0; }
+      to { width: 100%; }
+    }
+
+    @keyframes caret {
+      from, to { border-color: transparent; }
+      50% { border-color: var(--pink); }
+    }
+
+    @keyframes glitch {
+      0% { transform: translate(0); }
+      20% { transform: translate(-2px, 2px); }
+      40% { transform: translate(-2px, -2px); }
+      60% { transform: translate(2px, 2px); }
+      80% { transform: translate(2px, -2px); }
+      100% { transform: translate(0); }
+    }
+
+    @keyframes neonText {
+      0%, 100% { text-shadow: 0 0 7px var(--pink), 0 0 14px var(--pink); }
+      50% { text-shadow: 0 0 14px var(--pink), 0 0 28px var(--purple); }
+    }
+
+    @keyframes neonBox {
+      0%, 100% { box-shadow: 0 0 20px var(--pink), inset 0 0 24px rgba(255,255,255,0.08); }
+      50% { box-shadow: 0 0 44px var(--pink), 0 0 62px var(--purple), inset 0 0 34px rgba(255,255,255,0.1); }
+    }
+
+    @keyframes fill {
+      from { width: 0%; }
+      to { width: 100%; }
+    }
+
+    @keyframes heartRise {
+      0% { opacity: 0; transform: translateY(40px) scale(0.7) rotate(-8deg); }
+      20%, 80% { opacity: 0.9; }
+      100% { opacity: 0; transform: translateY(-160px) scale(1.25) rotate(10deg); }
+    }
+
+    @media (min-width: 700px) {
+      .container {
+        max-width: 480px;
+      }
+
+      .choices {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="background" id="background"></div>
+    <div class="container">
+      <div class="progress" id="progress"></div>
+      <section class="screen" id="screen"></section>
+    </div>
+  </div>
+
+  <script>
+    const screen = document.getElementById("screen");
+    const progress = document.getElementById("progress");
+    const background = document.getElementById("background");
+
+    const stages = ["intro", "memory", "quiz", "reaction", "choice", "loading", "final"];
+    const labels = ["Gate", "Memory", "Loyalty", "Reflex", "Choice", "Reveal"];
+    let stage = "intro";
+    let cameraStream = null;
+
+    function setupBackground() {
+      const icons = ["🧸", "💖"];
+      for (let i = 0; i < 26; i++) {
+        const item = document.createElement("span");
+        item.className = "float";
+        item.textContent = icons[Math.floor(Math.random() * icons.length)];
+        item.style.left = Math.random() * 100 + "%";
+        item.style.fontSize = 18 + Math.random() * 34 + "px";
+        item.style.animationDuration = 9 + Math.random() * 14 + "s";
+        item.style.animationDelay = Math.random() * -18 + "s";
+        background.appendChild(item);
+      }
+    }
+
+    function renderProgress() {
+      const active = stages.indexOf(stage);
+      progress.innerHTML = labels.map((label, index) => `
+        <div class="step ${index <= active ? "active" : ""}">
+          <span class="dot"></span>
+          <span>${label}</span>
+        </div>
+      `).join("");
+    }
+
+    function go(nextStage) {
+      if (cameraStream && nextStage !== "final") {
+        cameraStream.getTracks().forEach(track => track.stop());
+        cameraStream = null;
+      }
+      stage = nextStage;
+      render();
+    }
+
+    function setScreen(html) {
+      screen.className = "screen";
+      void screen.offsetWidth;
+      screen.innerHTML = html;
+    }
+
+    function render() {
+      renderProgress();
+      if (stage === "intro") renderIntro();
+      if (stage === "memory") renderMemory();
+      if (stage === "quiz") renderQuiz();
+      if (stage === "reaction") renderReaction();
+      if (stage === "choice") renderChoice();
+      if (stage === "loading") renderLoading();
+      if (stage === "final") renderFinal();
+    }
+
+    function renderIntro() {
+      setScreen(`
+        <div class="crown">♛</div>
+        <div class="typing-wrap">
+          <h1 class="typing">Not everyone is worthy to meet the Queen...</h1>
+        </div>
+        <div class="intro-action" id="introAction">
+          <button class="btn" id="startBtn">Prove Your Worth</button>
+          <p class="tiny">No photos. No storage. Just magic.</p>
+        </div>
+      `);
+      setTimeout(() => document.getElementById("introAction").classList.add("show"), 3350);
+      document.getElementById("startBtn").onclick = () => go("memory");
+    }
+
+    function renderMemory() {
+      const icons = ["🧸", "💖", "👑", "🌹"];
+      let cards = [...icons, ...icons]
+        .map((icon, id) => ({ id, icon, open: false, matched: false }))
+        .sort(() => Math.random() - 0.5);
+      let picked = [];
+      let locked = false;
+
+      setScreen(`
+        <p class="kicker">Stage 1</p>
+        <h2>Memory of the Heart</h2>
+        <p class="sub">Match every teddy, heart, crown, and rose to open the next gate.</p>
+        <div class="memory-grid" id="memoryGrid"></div>
+      `);
+
+      const grid = document.getElementById("memoryGrid");
+
+      function draw() {
+        grid.innerHTML = cards.map((card, index) => `
+          <button class="card ${card.open || card.matched ? "open" : ""} ${card.matched ? "matched" : ""}" data-index="${index}">
+            ${card.open || card.matched ? card.icon : "✦"}
+          </button>
+        `).join("");
+
+        grid.querySelectorAll(".card").forEach(button => {
+          button.onclick = () => pick(Number(button.dataset.index));
+        });
+      }
+
+      function pick(index) {
+        if (locked || cards[index].open || cards[index].matched || picked.length >= 2) return;
+        cards[index].open = true;
+        picked.push(index);
+        draw();
+
+        if (picked.length === 2) {
+          locked = true;
+          const [first, second] = picked;
+          const match = cards[first].icon === cards[second].icon;
+          setTimeout(() => {
+            if (match) {
+              cards[first].matched = true;
+              cards[second].matched = true;
+            } else {
+              cards[first].open = false;
+              cards[second].open = false;
+            }
+            picked = [];
+            locked = false;
+            draw();
+            if (cards.every(card => card.matched)) setTimeout(() => go("quiz"), 700);
+          }, match ? 420 : 850);
+        }
+      }
+
+      draw();
+    }
+
+    function renderQuiz() {
+      const questions = [
+        { question: "What is the truest form of loyalty?", options: ["Honest communication", "Silent guessing", "Showing off"], answer: 0 },
+        { question: "How should a Queen be treated?", options: ["Only when convenient", "With respect every time", "Like a challenge to win"], answer: 1 },
+        { question: "What proves devotion best?", options: ["Big promises", "Consistent actions", "Perfect words"], answer: 1 }
+      ];
+      let current = 0;
+
+      function draw() {
+        const q = questions[current];
+        setScreen(`
+          <p class="kicker">Stage 2</p>
+          <h2>Test of Loyalty</h2>
+          <div class="question-box">
+            <p class="question-count">Question ${current + 1} of ${questions.length}</p>
+            <p class="question-text">${q.question}</p>
+          </div>
+          <div class="answers">
+            ${q.options.map((option, index) => `<button class="answer" data-index="${index}">${option}</button>`).join("")}
+          </div>
+        `);
+
+        document.querySelectorAll(".answer").forEach(button => {
+          button.onclick = () => answer(Number(button.dataset.index), button);
+        });
+      }
+
+      function answer(index, button) {
+        if (index !== questions[current].answer) {
+          button.classList.add("wrong");
+          setTimeout(() => button.classList.remove("wrong"), 650);
+          return;
+        }
+        if (current === questions.length - 1) go("reaction");
+        else {
+          current++;
+          draw();
+        }
+      }
+
+      draw();
+    }
+
+    function renderReaction() {
+      let state = "waiting";
+      let startedAt = 0;
+      let timer = null;
+
+      setScreen(`
+        <p class="kicker">Stage 3</p>
+        <h2>Reflex of Devotion</h2>
+        <p class="sub">Wait for the glowing heart. Tap it as soon as it appears.</p>
+        <button class="orb" id="orb">Wait...</button>
+        <div id="reactionMessage" class="accepted"></div>
+      `);
+
+      const orb = document.getElementById("orb");
+      const message = document.getElementById("reactionMessage");
+
+      function begin() {
+        state = "waiting";
+        orb.className = "orb";
+        orb.textContent = "Wait...";
+        message.innerHTML = "";
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+          state = "ready";
+          startedAt = performance.now();
+          orb.className = "orb ready";
+          orb.textContent = "💖";
+        }, 1200 + Math.random() * 1800);
+      }
+
+      orb.onclick = () => {
+        if (state === "waiting") {
+          state = "early";
+          clearTimeout(timer);
+          orb.className = "orb early";
+          orb.textContent = "Too soon";
+          message.innerHTML = `<button class="btn" style="margin-top:14px" id="tryAgain">Try Again</button>`;
+          document.getElementById("tryAgain").onclick = begin;
+          return;
+        }
+        if (state !== "ready") return;
+        const ms = Math.round(performance.now() - startedAt);
+        state = "success";
+        orb.className = "orb ready";
+        orb.textContent = ms + "ms";
+        message.textContent = "Fast enough to pass the gate.";
+        setTimeout(() => go("choice"), 1400);
+      };
+
+      begin();
+    }
+
+    function renderChoice() {
+      setScreen(`
+        <p class="kicker">Stage 4</p>
+        <h2>The Final Choice</h2>
+        <p class="sub">Two paths. One ending. Choose what your heart understands.</p>
+        <div class="choices">
+          <button class="choice" data-choice="Respect">
+            <span style="font-size:42px">🌹</span>
+            <b>Walk with Respect</b>
+            <small>The gentle path</small>
+          </button>
+          <button class="choice purple" data-choice="Loyalty">
+            <span style="font-size:42px">👑</span>
+            <b>Kneel with Loyalty</b>
+            <small>The royal path</small>
+          </button>
+        </div>
+        <p class="accepted" id="accepted"></p>
+      `);
+
+      document.querySelectorAll(".choice").forEach(button => {
+        button.onclick = () => {
+          document.getElementById("accepted").textContent = button.dataset.choice + " accepted. Destiny is opening...";
+          setTimeout(() => go("loading"), 1300);
+        };
+      });
+    }
+
+    function renderLoading() {
+      const messages = ["Checking final lock...", "Scanning hidden truth...", "Accessing Queen..."];
+      setScreen(`
+        <div class="glitch-badge">System override</div>
+        <h2 class="suspense" id="loadingText">${messages[0]}</h2>
+        <div class="bar"><div></div></div>
+        <p class="tiny">Do not look away</p>
+      `);
+      setTimeout(() => document.getElementById("loadingText").textContent = messages[1], 1000);
+      setTimeout(() => document.getElementById("loadingText").textContent = messages[2], 2150);
+      setTimeout(() => go("final"), 4200);
+    }
+
+    async function renderFinal() {
+      setScreen(`
+        <h1 class="camera-title">Look carefully...</h1>
+        <p class="final-line">it was always you ❤️</p>
+        <div class="camera-frame" id="cameraFrame">
+          <video id="camera" autoplay playsinline muted></video>
+          <div class="camera-shine"></div>
+          <span class="heart-overlay" style="left:14%;top:18%">💗</span>
+          <span class="heart-overlay" style="left:78%;top:28%;animation-delay:.7s">💖</span>
+          <span class="heart-overlay" style="left:22%;top:72%;animation-delay:1.2s">💞</span>
+        </div>
+        <p class="notice">Live camera only. No photo is taken and no data is saved.</p>
+      `);
+
+      const video = document.getElementById("camera");
+      const frame = document.getElementById("cameraFrame");
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        frame.innerHTML = `<div class="camera-error"><div><div style="font-size:50px;margin-bottom:14px">📷</div><p>This browser does not support live camera access.</p><p class="notice">Nothing is captured, stored, or uploaded.</p></div></div>`;
+        return;
+      }
+
+      try {
+        cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false });
+        video.srcObject = cameraStream;
+      } catch (error) {
+        frame.innerHTML = `<div class="camera-error"><div><div style="font-size:50px;margin-bottom:14px">📷</div><p>Camera permission was blocked. Allow camera access to see the final reveal.</p><p class="notice">Nothing is captured, stored, or uploaded.</p></div></div>`;
+      }
+    }
+
+    setupBackground();
+    render();
+  </script>
+</body>
+</html>
